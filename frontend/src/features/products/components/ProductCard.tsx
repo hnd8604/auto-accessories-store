@@ -17,7 +17,7 @@ export function ProductCard({ product }: { product: ProductResponse }) {
   };
 
   return (
-    <Card className="group bg-card border-border/50 hover:border-primary/50 transition-all duration-300 hover:shadow-lg hover:-translate-y-1 overflow-hidden">
+    <Card className="group h-full flex flex-col bg-card border-border/50 hover:border-primary/50 transition-all duration-300 hover:shadow-lg hover:-translate-y-1 overflow-hidden">
       <div className="relative">
         <Link to={detailPath} state={{ returnTo }} aria-label={`Xem ${product.name}`}>
           <div className="aspect-square w-full overflow-hidden bg-muted">
@@ -42,12 +42,12 @@ export function ProductCard({ product }: { product: ProductResponse }) {
       </div>
 
       <CardHeader className="p-3 pb-2">
-        <CardTitle className="text-sm font-semibold text-foreground group-hover:text-primary transition-colors line-clamp-2 leading-tight">
+        <CardTitle className="text-sm font-semibold text-foreground group-hover:text-primary transition-colors line-clamp-2 leading-tight min-h-[2.5em]">
           <Link to={detailPath} state={{ returnTo }}>{product.name}</Link>
         </CardTitle>
       </CardHeader>
 
-      <CardContent className="p-3 pt-0 space-y-2">
+      <CardContent className="mt-auto p-3 pt-0 space-y-2">
         <div className="flex items-baseline justify-between">
           <span className="text-lg font-bold text-primary">{formatPrice(product.unitPrice)}</span>
           <span className={`text-[10px] font-medium ${product.stockQuantity > 0 ? "text-green-600" : "text-destructive"}`}>
