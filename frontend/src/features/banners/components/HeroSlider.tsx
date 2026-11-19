@@ -21,35 +21,35 @@ interface Slide {
 const defaultSlides: Slide[] = [
   {
     image: hero1,
-    title: "Nâng Tầm Đẳng Cấp",
-    subtitle: "NỘI THẤT XE HƠI",
-    desc: "Thiết kế – độ nội thất cao cấp với da thật, carbon fiber và công nghệ hiện đại.",
-    cta: "Khám Phá Dịch Vụ",
-    ctaSecondary: "Tư Vấn Miễn Phí",
+    title: "Phụ Kiện Ô Tô",
+    subtitle: "Chính hãng – bảo hành đầy đủ",
+    desc: "Camera hành trình, màn hình Android, đèn, âm thanh và hàng trăm phụ kiện cho mọi dòng xe.",
+    cta: "Xem Sản Phẩm",
+    redirectUrl: "/products",
   },
   {
     image: hero2,
-    title: "Bọc Ghế Da",
-    subtitle: "CAO CẤP",
-    desc: "Da Nappa, Alcantara – chuẩn sang trọng cho khoang lái của bạn.",
-    cta: "Xem Bảng Giá",
-    ctaSecondary: "Liên Hệ Ngay",
+    title: "Thảm Lót & Nội Thất",
+    subtitle: "Vừa khít từng dòng xe",
+    desc: "Thảm lót sàn, bọc ghế và phụ kiện nội thất giúp khoang xe gọn gàng, sạch sẽ.",
+    cta: "Xem Sản Phẩm",
+    redirectUrl: "/products",
   },
   {
     image: hero3,
-    title: "Độ Vô Lăng",
-    subtitle: "CẦM NẮM HOÀN HẢO",
-    desc: "Cá nhân hoá chất liệu và đường chỉ theo phong cách của bạn.",
-    cta: "Tư Vấn Ngay",
-    ctaSecondary: "Xem Mẫu",
+    title: "Chăm Sóc Xe",
+    subtitle: "Bền đẹp mỗi ngày",
+    desc: "Dung dịch vệ sinh, phủ bóng và dụng cụ chăm sóc xe từ các thương hiệu uy tín.",
+    cta: "Xem Sản Phẩm",
+    redirectUrl: "/products",
   },
   {
     image: hero4,
-    title: "Carbon Fiber",
-    subtitle: "& LED AMBIENT",
-    desc: "Nâng cấp taplo, ốp nội thất và hệ thống đèn nội thất ấn tượng.",
-    cta: "Xem Thư Viện Ảnh",
-    ctaSecondary: "Đặt Lịch Hẹn",
+    title: "Màn Hình & Camera",
+    subtitle: "Lái xe an toàn, tiện nghi",
+    desc: "Màn hình Android, camera hành trình và cảm biến lùi – lắp đặt tận nơi.",
+    cta: "Xem Sản Phẩm",
+    redirectUrl: "/products",
   },
 ];
 
@@ -75,9 +75,13 @@ export const HeroSlider = memo(() => {
   // Convert banners to slides format
   const apiSlides: Slide[] = (bannersData?.result || []).map((banner) => ({
     image: banner.imageUrl,
-    title: banner.title || "AutoLux Interior",
+    title: banner.title || "AutoLux",
     subtitle: banner.subtitle || "",
-    desc: banner.altText || "",
+    // altText often just repeats the title; showing it again under the heading reads as a duplicate.
+    desc:
+      banner.altText && banner.altText.trim().toLowerCase() !== (banner.title ?? "").trim().toLowerCase()
+        ? banner.altText
+        : "",
     cta: banner.buttonText || "Tìm Hiểu Thêm",
     redirectUrl: banner.redirectUrl,
   }));
@@ -337,12 +341,13 @@ export const HeroSlider = memo(() => {
           position: absolute;
           inset: 0;
           z-index: 2;
+          /* Dark behind the text column so headings stay readable even when the banner image has its own text. */
           background: linear-gradient(
-            135deg,
-            rgba(0, 0, 0, 0.85) 0%,
-            rgba(0, 0, 0, 0.55) 40%,
-            rgba(0, 0, 0, 0.25) 70%,
-            rgba(0, 0, 0, 0.15) 100%
+            90deg,
+            rgba(0, 0, 0, 0.9) 0%,
+            rgba(0, 0, 0, 0.8) 40%,
+            rgba(0, 0, 0, 0.5) 70%,
+            rgba(0, 0, 0, 0.3) 100%
           );
         }
         .hero-slider__overlay-bottom {
@@ -486,19 +491,18 @@ export const HeroSlider = memo(() => {
           line-height: 1.1;
         }
         .hero-slider__title-main {
-          font-size: clamp(2.5rem, 5vw, 4rem);
+          font-size: clamp(2.25rem, 4vw, 3.25rem);
           font-weight: 800;
           color: white;
           text-shadow: 0 2px 20px rgba(0, 0, 0, 0.5);
         }
         .hero-slider__title-accent {
-          font-size: clamp(2.5rem, 5vw, 4rem);
-          font-weight: 800;
-          background: linear-gradient(135deg, hsl(var(--primary)) 0%, hsl(var(--accent)) 100%);
-          -webkit-background-clip: text;
-          -webkit-text-fill-color: transparent;
-          background-clip: text;
-          text-shadow: none;
+          font-size: clamp(1.25rem, 2.2vw, 1.75rem);
+          font-weight: 700;
+          line-height: 1.3;
+          margin-top: 8px;
+          color: hsl(var(--primary));
+          text-shadow: 0 2px 12px rgba(0, 0, 0, 0.6);
         }
 
         /* Description */
@@ -538,7 +542,7 @@ export const HeroSlider = memo(() => {
           content: '';
           position: absolute;
           inset: 0;
-          background: linear-gradient(135deg, hsl(var(--accent)) 0%, hsl(var(--primary)) 100%);
+          background: linear-gradient(135deg, hsl(0 72% 42%) 0%, hsl(var(--primary)) 100%);
           opacity: 0;
           transition: opacity 0.4s ease;
         }
@@ -692,7 +696,7 @@ export const HeroSlider = memo(() => {
           left: 0;
           top: 0;
           height: 100%;
-          background: linear-gradient(90deg, hsl(var(--primary)), hsl(var(--accent)));
+          background: hsl(var(--primary));
           border-radius: 3px;
           transition: width 0.05s linear;
         }
@@ -809,9 +813,11 @@ export const HeroSlider = memo(() => {
           .hero-slider__text-container {
             gap: 14px;
           }
-          .hero-slider__title-main,
-          .hero-slider__title-accent {
+          .hero-slider__title-main {
             font-size: clamp(1.8rem, 7vw, 2.5rem);
+          }
+          .hero-slider__title-accent {
+            font-size: clamp(1.1rem, 4vw, 1.4rem);
           }
           .hero-slider__desc {
             font-size: 0.95rem;
@@ -861,9 +867,11 @@ export const HeroSlider = memo(() => {
         }
 
         @media (max-width: 480px) {
-          .hero-slider__title-main,
-          .hero-slider__title-accent {
+          .hero-slider__title-main {
             font-size: clamp(1.5rem, 6vw, 2rem);
+          }
+          .hero-slider__title-accent {
+            font-size: clamp(1rem, 4vw, 1.25rem);
           }
           .hero-slider__overlay {
             background: linear-gradient(
