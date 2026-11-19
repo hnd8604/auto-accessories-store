@@ -50,7 +50,9 @@ export function ProductCard({ product }: { product: ProductResponse }) {
       <CardContent className="p-3 pt-0 space-y-2">
         <div className="flex items-baseline justify-between">
           <span className="text-lg font-bold text-primary">{formatPrice(product.unitPrice)}</span>
-          <span className="text-[10px] text-muted-foreground">Còn: {product.stockQuantity}</span>
+          <span className={`text-[10px] font-medium ${product.stockQuantity > 0 ? "text-green-600" : "text-destructive"}`}>
+            {product.stockQuantity > 0 ? "Còn hàng" : "Hết hàng"}
+          </span>
         </div>
         <Button onClick={() => { void addToCart(product.id, 1); }}
           className="w-full h-8 text-xs" disabled={product.stockQuantity === 0}>
