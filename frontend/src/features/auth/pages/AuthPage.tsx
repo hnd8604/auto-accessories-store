@@ -171,7 +171,7 @@ const AuthPage = () => {
           <div className="text-center mb-8">
             <div className="flex items-center justify-center mb-4">
               <Car className="h-8 w-8 text-primary mr-2" />
-              <h1 className="text-2xl font-bold">AutoLux Interior</h1>
+              <h1 className="text-2xl font-bold">AutoLux</h1>
             </div>
             <p className="text-muted-foreground">Tài khoản của bạn</p>
           </div>

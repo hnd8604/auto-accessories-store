@@ -31,12 +31,12 @@ const LogoArea = memo(() => {
     <a
       href="/"
       className="flex items-center gap-2 flex-shrink-0 group"
-      aria-label="AutoLux Interior – Trang chủ"
+      aria-label="AutoLux – Trang chủ"
     >
       {!imgError ? (
         <img
           src={LOGO_SRC}
-          alt="AutoLux Interior logo"
+          alt="AutoLux logo"
           onError={() => setImgError(true)}
           className="h-10 w-auto max-w-[160px] object-contain transition-opacity duration-200 group-hover:opacity-80"
         />
@@ -45,7 +45,7 @@ const LogoArea = memo(() => {
         <>
           <Car className="h-8 w-8 text-primary transition-transform duration-200 group-hover:scale-110" />
           <span className="text-xl md:text-2xl font-bold bg-gradient-accent bg-clip-text text-transparent whitespace-nowrap">
-            AutoLux Interior
+            AutoLux
           </span>
         </>
       )}

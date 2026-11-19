@@ -73,7 +73,7 @@ export const Blog = memo(() => {
             <span className="bg-gradient-accent bg-clip-text text-transparent"> Tin Tức</span>
           </h2>
           <p className="text-xl text-muted-foreground max-w-3xl mx-auto mb-8">
-            Cập nhật những thông tin mới nhất về xu hướng nội thất ô tô, 
+            Cập nhật xu hướng phụ kiện ô tô, 
             hướng dẫn bảo dưỡng và kiến thức chuyên môn từ đội ngũ chuyên gia.
           </p>
 

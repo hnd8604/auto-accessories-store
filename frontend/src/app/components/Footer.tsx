@@ -1,3 +1,4 @@
+import { Link } from "react-router-dom";
 import { Car, Phone, Mail, MapPin, Facebook, Instagram, Youtube } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { COMPANY } from "@/constants/company";
@@ -12,12 +13,12 @@ export const Footer = () => {
             <div className="flex items-center gap-2">
               <Car className="h-8 w-8 text-primary" />
               <span className="text-2xl font-bold bg-gradient-accent bg-clip-text text-transparent">
-                AutoLux Interior
+                AutoLux
               </span>
             </div>
             <p className="text-primary-foreground/80">
-              Chuyên gia hàng đầu về nội thất ô tô cao cấp tại Việt Nam. 
-              Mang đến trải nghiệm lái xe đẳng cấp và sang trọng.
+              Phụ kiện ô tô chính hãng cho mọi dòng xe.
+              Giao hàng toàn quốc, hỗ trợ lắp đặt tận nơi.
             </p>
             <div className="flex gap-4">
               <Button variant="ghost" size="icon" className="text-primary-foreground hover:bg-primary/20 hover:text-primary">
@@ -36,22 +37,20 @@ export const Footer = () => {
           <div className="space-y-4">
             <h3 className="text-lg font-semibold text-primary-foreground">Liên Kết Nhanh</h3>
             <ul className="space-y-2">
-              <li><a href="#home" className="text-primary-foreground/80 hover:text-primary transition-colors">Trang Chủ</a></li>
-              <li><a href="#services" className="text-primary-foreground/80 hover:text-primary transition-colors">Dịch Vụ</a></li>
-              <li><a href="#contact" className="text-primary-foreground/80 hover:text-primary transition-colors">Liên Hệ</a></li>
-              <li><a href="#" className="text-primary-foreground/80 hover:text-primary transition-colors">Về Chúng Tôi</a></li>
+              <li><Link to="/" className="text-primary-foreground/80 hover:text-primary transition-colors">Trang Chủ</Link></li>
+              <li><Link to="/#services" className="text-primary-foreground/80 hover:text-primary transition-colors">Dịch Vụ</Link></li>
+              <li><Link to="/blog" className="text-primary-foreground/80 hover:text-primary transition-colors">Blog</Link></li>
+              <li><Link to="/#contact" className="text-primary-foreground/80 hover:text-primary transition-colors">Liên Hệ</Link></li>
             </ul>
           </div>
 
-          {/* Services */}
+          {/* Shopping */}
           <div className="space-y-4">
-            <h3 className="text-lg font-semibold text-primary-foreground">Dịch Vụ</h3>
+            <h3 className="text-lg font-semibold text-primary-foreground">Mua Sắm</h3>
             <ul className="space-y-2">
-              <li><a href="#" className="text-primary-foreground/80 hover:text-primary transition-colors">Bọc Ghế Da</a></li>
-              <li><a href="#" className="text-primary-foreground/80 hover:text-primary transition-colors">Độ Taplo Carbon</a></li>
-              <li><a href="#" className="text-primary-foreground/80 hover:text-primary transition-colors">Đèn LED Ambient</a></li>
-              <li><a href="#" className="text-primary-foreground/80 hover:text-primary transition-colors">Độ Vô Lăng</a></li>
-              <li><a href="#" className="text-primary-foreground/80 hover:text-primary transition-colors">Phủ Nano</a></li>
+              <li><Link to="/products" className="text-primary-foreground/80 hover:text-primary transition-colors">Tất Cả Sản Phẩm</Link></li>
+              <li><Link to="/cart" className="text-primary-foreground/80 hover:text-primary transition-colors">Giỏ Hàng</Link></li>
+              <li><Link to="/my-orders" className="text-primary-foreground/80 hover:text-primary transition-colors">Đơn Hàng Của Tôi</Link></li>
             </ul>
           </div>
 
@@ -78,7 +77,7 @@ export const Footer = () => {
         <div className="border-t border-border/30 mt-12 pt-8">
           <div className="flex flex-col md:flex-row justify-between items-center gap-4">
             <p className="text-primary-foreground/70 text-sm">
-              © 2024 AutoLux Interior. Tất cả quyền được bảo lưu.
+              © {new Date().getFullYear()} AutoLux. Tất cả quyền được bảo lưu.
             </p>
             <div className="flex gap-6 text-sm">
               <a href="#" className="text-primary-foreground/80 hover:text-primary transition-colors">

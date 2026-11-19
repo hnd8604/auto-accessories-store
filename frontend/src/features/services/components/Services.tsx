@@ -26,7 +26,7 @@ export const Services = () => {
             <span className="bg-gradient-accent bg-clip-text text-transparent"> Chuyên Nghiệp</span>
           </h2>
           <p className="text-lg text-muted-foreground max-w-2xl mx-auto">
-            Chúng tôi cung cấp đầy đủ các dịch vụ nội thất ô tô với chất lượng tốt nhất,
+            Lắp đặt phụ kiện và chăm sóc xe tận tâm,
             đội ngũ kỹ thuật viên dày dặn kinh nghiệm.
           </p>
         </div>

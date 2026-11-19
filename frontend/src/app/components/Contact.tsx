@@ -15,7 +15,7 @@ export const Contact = () => {
             <span className="bg-gradient-accent bg-clip-text text-transparent"> Tư Vấn</span>
           </h2>
           <p className="text-xl text-muted-foreground max-w-3xl mx-auto">
-            Hãy để chúng tôi tư vấn và báo giá chi tiết cho dự án nội thất ô tô của bạn. 
+            Hãy để chúng tôi tư vấn và báo giá phụ kiện, lắp đặt phù hợp cho chiếc xe của bạn. 
             Đội ngũ chuyên gia sẵn sàng hỗ trợ 24/7.
           </p>
         </div>
