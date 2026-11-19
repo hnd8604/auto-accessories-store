@@ -24,7 +24,12 @@ export default function ProductCatalogPage() {
 
   return (
     <StoreLayout>
-      <main className="pt-20">
+      <main className="pt-28">
+        <div className="container mx-auto px-4 pt-6 pb-1">
+          <h1 className="text-2xl md:text-3xl font-bold text-foreground">
+            {keyword ? <>Kết quả tìm kiếm cho “{keyword}”</> : "Tất cả sản phẩm"}
+          </h1>
+        </div>
         <ProductFilters
           initialKeyword={keyword}
           onSearch={handleSearch}

@@ -20,6 +20,9 @@ import { useCart } from "@/features/cart/hooks/useCart";
 import { useToast } from "@/hooks/use-toast";
 import { formatPrice } from "@/utils/formatPrice";
 
+/** Below this many units left, show an exact "only N left" hint instead of hiding the count. */
+const LOW_STOCK_THRESHOLD = 5;
+
 export const ProductDetailPage = () => {
   const { slug } = useParams<{ slug: string }>();
   const navigate = useNavigate();
@@ -278,9 +281,11 @@ export const ProductDetailPage = () => {
                     >
                       +
                     </Button>
-                    <span className="text-sm text-muted-foreground ml-2">
-                      {product.stockQuantity} sản phẩm có sẵn
-                    </span>
+                    {product.stockQuantity > 0 && product.stockQuantity <= LOW_STOCK_THRESHOLD && (
+                      <span className="text-sm font-medium text-orange-600 ml-2">
+                        Chỉ còn {product.stockQuantity} sản phẩm
+                      </span>
+                    )}
                   </div>
                 </div>
 

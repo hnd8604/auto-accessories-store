@@ -48,9 +48,9 @@ export function ProductCard({ product }: { product: ProductResponse }) {
       </CardHeader>
 
       <CardContent className="mt-auto p-3 pt-0 space-y-2">
-        <div className="flex items-baseline justify-between">
+        <div className="flex flex-wrap items-center justify-between gap-1">
           <span className="text-lg font-bold text-primary">{formatPrice(product.unitPrice)}</span>
-          <span className={`text-[10px] font-medium ${product.stockQuantity > 0 ? "text-green-600" : "text-destructive"}`}>
+          <span className={`shrink-0 rounded px-1.5 py-0.5 text-xs font-medium ${product.stockQuantity > 0 ? "bg-green-500/10 text-green-700 dark:text-green-400" : "bg-destructive/10 text-destructive"}`}>
             {product.stockQuantity > 0 ? "Còn hàng" : "Hết hàng"}
           </span>
         </div>
