@@ -115,7 +115,7 @@ export const ProductDetailPage = () => {
   if (productLoading || imagesLoading) {
     return (
       <StoreLayout>
-        <div className="pt-20 flex items-center justify-center min-h-[60vh]">
+        <div className="flex items-center justify-center min-h-[60vh]">
           <Loader2 className="h-12 w-12 animate-spin text-primary" />
         </div>
       </StoreLayout>
@@ -125,7 +125,7 @@ export const ProductDetailPage = () => {
   if (!product) {
     return (
       <StoreLayout>
-        <div className="pt-20 container mx-auto px-4 py-12">
+        <div className="container mx-auto px-4 py-12">
           <div className="text-center">
             <h1 className="text-2xl font-bold mb-4">Không tìm thấy sản phẩm</h1>
           </div>
@@ -136,7 +136,7 @@ export const ProductDetailPage = () => {
 
   return (
     <StoreLayout>
-      <div className="pt-20">
+      <div>
         <div className="container mx-auto px-4 py-8">
           <div className="mb-4">
             <Button variant="ghost" className="px-2" onClick={handleBack}>

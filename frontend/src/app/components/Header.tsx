@@ -1,12 +1,20 @@
+import { memo, useCallback, useState, type MouseEvent } from "react";
+import { Link, NavLink, useLocation, useNavigate } from "react-router-dom";
+import { useQuery } from "@tanstack/react-query";
+import {
+  Car,
+  ChevronDown,
+  ClipboardList,
+  KeyRound,
+  LayoutGrid,
+  LogOut,
+  Menu,
+  Phone,
+  Settings,
+  ShoppingCart,
+  User,
+} from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
-import { Car, Phone, Mail, Menu, User, LogOut, Settings, ShoppingCart, KeyRound, ClipboardList } from "lucide-react";
-import { useAuth } from "@/features/auth/hooks/useAuth";
-import { useCart } from "@/features/cart/hooks/useCart";
-import { isAdmin } from "@/features/auth/lib/roles";
-import { useLogout } from "@/features/auth/hooks/useLogout";
-import { Link, useNavigate, useLocation } from "react-router-dom";
-import { COMPANY, COMPANY_HOTLINE_TEL } from "@/constants/company";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -15,317 +23,288 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
+import { Avatar, AvatarFallback } from "@/components/ui/avatar";
+import { useAuth } from "@/features/auth/hooks/useAuth";
+import { useLogout } from "@/features/auth/hooks/useLogout";
+import { isAdmin } from "@/features/auth/lib/roles";
+import { useCart } from "@/features/cart/hooks/useCart";
+import { CategoriesApi } from "@/features/categories/api/categories";
 import { ProductSearchBar } from "@/features/products/components/ProductSearchBar";
 import { ChangePasswordDialog } from "@/features/auth/components/ChangePasswordDialog";
 import { NotificationBell } from "@/features/notifications/components/NotificationBell";
-import type { UserResponse, RoleResponse } from "@/features/users/types";
-
-import { memo, useCallback, useState, useEffect, useRef } from "react";
+import type { UserResponse } from "@/features/users/types";
+import { COMPANY, COMPANY_HOTLINE_TEL } from "@/constants/company";
+import { cn } from "@/utils/cn";
 
 const LOGO_SRC = "/logo.jpeg";
-const LogoArea = memo(() => {
-  const [imgError, setImgError] = useState(false);
 
+/** Primary store tabs, in the order a shopper needs them. Cart lives in the action area, not here. */
+const NAV_ITEMS = [
+  { to: "/products", label: "Sản phẩm" },
+  { to: "/#services", label: "Dịch vụ lắp đặt" },
+  { to: "/blog", label: "Blog" },
+  { to: "/#contact", label: "Liên hệ" },
+] as const;
+
+function useCategories() {
+  const { data } = useQuery({ queryKey: ["categories"], queryFn: CategoriesApi.getAll, staleTime: 5 * 60 * 1000 });
+  return data?.result ?? [];
+}
+
+/** Hash links (/#services) scroll in place when already on the home page. */
+function useHashNavigation() {
+  const location = useLocation();
+  return useCallback((event: MouseEvent<HTMLAnchorElement>, to: string) => {
+    if (!to.startsWith("/#") || location.pathname !== "/") return;
+    event.preventDefault();
+    document.getElementById(to.slice(2))?.scrollIntoView({ behavior: "smooth" });
+  }, [location.pathname]);
+}
+
+function getUserInitials(user: UserResponse | null) {
+  const source = user?.fullName?.trim() || user?.username || "";
+  if (!source) return "U";
+  const parts = source.split(/\s+/);
+  return (parts.length >= 2 ? parts[0][0] + parts[parts.length - 1][0] : parts[0][0]).toUpperCase();
+}
+
+const Logo = memo(() => {
+  const [imgError, setImgError] = useState(false);
   return (
-    <a
-      href="/"
-      className="flex items-center gap-2 flex-shrink-0 group"
-      aria-label="AutoLux – Trang chủ"
-    >
+    <Link to="/" className="flex items-center gap-2 shrink-0" aria-label="AutoLux – Trang chủ">
       {!imgError ? (
-        <img
-          src={LOGO_SRC}
-          alt="AutoLux logo"
-          onError={() => setImgError(true)}
-          className="h-10 w-auto max-w-[160px] object-contain transition-opacity duration-200 group-hover:opacity-80"
-        />
+        <img src={LOGO_SRC} alt="AutoLux" onError={() => setImgError(true)} className="h-9 w-auto max-w-[140px] object-contain" />
       ) : (
-        /* ── Fallback: icon + text ── */
         <>
-          <Car className="h-8 w-8 text-primary transition-transform duration-200 group-hover:scale-110" />
-          <span className="text-xl md:text-2xl font-bold bg-gradient-accent bg-clip-text text-transparent whitespace-nowrap">
-            AutoLux
-          </span>
+          <Car className="h-7 w-7 text-primary" />
+          <span className="font-display text-2xl font-bold text-foreground">AutoLux</span>
         </>
       )}
-    </a>
+    </Link>
   );
 });
+Logo.displayName = "Logo";
 
-LogoArea.displayName = "LogoArea";
-
-const CartButton = memo(() => {
+const CartLink = memo(() => {
   const { itemCount } = useCart();
-  const navigate = useNavigate();
-
-  const handleClick = useCallback(() => {
-    navigate("/cart");
-  }, [navigate]);
-
   return (
-    <Button
-      variant="ghost"
-      size="sm"
-      className="relative text-gray-200 hover:text-white hover:bg-gray-700"
-      onClick={handleClick}
+    <Link
+      to="/cart"
+      className="relative inline-flex h-10 items-center gap-2 rounded-md px-2.5 text-sm font-medium text-foreground hover:bg-accent"
+      aria-label={itemCount > 0 ? `Giỏ hàng, ${itemCount} sản phẩm` : "Giỏ hàng"}
     >
       <ShoppingCart className="h-5 w-5" />
+      <span className="hidden sm:inline">Giỏ hàng</span>
       {itemCount > 0 && (
-        <Badge
-          variant="destructive"
-          className="absolute -top-2 -right-2 h-5 w-5 flex items-center justify-center p-0 text-xs"
-        >
-          {itemCount}
-        </Badge>
+        <span className="absolute -top-0.5 left-6 min-w-5 h-5 px-1 rounded-full bg-primary text-[11px] font-semibold text-primary-foreground flex items-center justify-center">
+          {itemCount > 99 ? "99+" : itemCount}
+        </span>
       )}
-      <span className="ml-2 hidden sm:inline">Giỏ Hàng</span>
-    </Button>
+    </Link>
   );
 });
+CartLink.displayName = "CartLink";
 
-CartButton.displayName = "CartButton";
-
-export const Header = memo(() => {
+function AccountMenu({ onChangePassword }: { onChangePassword: () => void }) {
   const { user, isAuthenticated } = useAuth();
   const handleLogout = useLogout();
   const navigate = useNavigate();
-  const location = useLocation();
-  const [isVisible, setIsVisible] = useState(true);
-  const lastScrollY = useRef(0);
-  const [openChangePassword, setOpenChangePassword] = useState(false);
 
-  const handleContactClick = useCallback((e: React.MouseEvent<HTMLAnchorElement>) => {
-    e.preventDefault();
-    if (location.pathname === '/') {
-      // Already on homepage — smooth scroll
-      const el = document.getElementById('contact');
-      if (el) {
-        el.scrollIntoView({ behavior: 'smooth' });
-      }
-    } else {
-      // Navigate to homepage then scroll
-      navigate('/#contact');
-    }
-  }, [location.pathname, navigate]);
-
-  // Handle scroll to show/hide header
-  useEffect(() => {
-    const handleScroll = () => {
-      const currentScrollY = window.scrollY;
-
-      // Show header when at top
-      if (currentScrollY < 10) {
-        setIsVisible(true);
-      }
-      // Hide header when scrolling down
-      else if (currentScrollY > lastScrollY.current && currentScrollY > 100) {
-        setIsVisible(false);
-      }
-      // Show header when scrolling up
-      else if (currentScrollY < lastScrollY.current) {
-        setIsVisible(true);
-      }
-
-      lastScrollY.current = currentScrollY;
-    };
-
-    window.addEventListener('scroll', handleScroll, { passive: true });
-    return () => window.removeEventListener('scroll', handleScroll);
-  }, []);
-
-  const getUserInitials = useCallback((user: UserResponse | null) => {
-    if (user?.fullName) {
-      const names = user.fullName.split(' ');
-      if (names.length >= 2) {
-        return `${names[0][0]}${names[names.length - 1][0]}`.toUpperCase();
-      }
-      return user.fullName[0].toUpperCase();
-    }
-    if (user?.username) {
-      return user.username[0].toUpperCase();
-    }
-    return "U";
-  }, []);
-
-  const getHighestRole = useCallback((user: UserResponse | null) => {
-    if (!user?.roles || user.roles.length === 0) {
-      return "USER";
-    }
-
-    // Check if user has ADMIN role
-    const hasAdmin = user.roles.some((role: RoleResponse) =>
-      role.name?.toUpperCase() === "ADMIN"
+  if (!isAuthenticated) {
+    return (
+      <Link to="/auth" className="inline-flex h-10 items-center gap-2 rounded-md px-2.5 text-sm font-medium text-foreground hover:bg-accent">
+        <User className="h-5 w-5" />
+        <span className="hidden sm:inline">Đăng nhập</span>
+      </Link>
     );
+  }
 
-    if (hasAdmin) {
-      return "ADMIN";
-    }
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>
+        <Button variant="ghost" className="h-10 gap-2 px-1.5 sm:px-2" aria-label="Tài khoản">
+          <Avatar className="h-8 w-8">
+            <AvatarFallback className="bg-ink text-white text-xs font-semibold">{getUserInitials(user)}</AvatarFallback>
+          </Avatar>
+          <span className="hidden xl:inline max-w-[120px] truncate">{user?.fullName || user?.username}</span>
+        </Button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent className="w-60" align="end">
+        <DropdownMenuLabel className="font-normal">
+          <p className="text-sm font-medium truncate">{user?.fullName || user?.username}</p>
+          {user?.email && <p className="text-xs text-muted-foreground truncate">{user.email}</p>}
+        </DropdownMenuLabel>
+        <DropdownMenuSeparator />
+        <DropdownMenuItem onSelect={() => navigate("/my-orders")}>
+          <ClipboardList className="mr-2 h-4 w-4" />Đơn hàng của tôi
+        </DropdownMenuItem>
+        <DropdownMenuItem onSelect={onChangePassword}>
+          <KeyRound className="mr-2 h-4 w-4" />Đổi mật khẩu
+        </DropdownMenuItem>
+        {isAdmin(user) && (
+          <>
+            <DropdownMenuSeparator />
+            <DropdownMenuItem onSelect={() => navigate("/admin")}>
+              <Settings className="mr-2 h-4 w-4" />Trang quản trị
+            </DropdownMenuItem>
+          </>
+        )}
+        <DropdownMenuSeparator />
+        <DropdownMenuItem onSelect={() => { void handleLogout(); }}>
+          <LogOut className="mr-2 h-4 w-4" />Đăng xuất
+        </DropdownMenuItem>
+      </DropdownMenuContent>
+    </DropdownMenu>
+  );
+}
 
-    // Otherwise return first role name in uppercase
-    return user.roles[0]?.name?.toUpperCase() || "USER";
-  }, []);
+function CategoryMenu() {
+  const categories = useCategories();
+  const navigate = useNavigate();
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>
+        <button className="inline-flex h-11 items-center gap-2 bg-ink px-4 text-sm font-semibold text-white hover:bg-ink/90 focus-visible:outline-offset-[-2px]">
+          <LayoutGrid className="h-4 w-4" />
+          Danh mục sản phẩm
+          <ChevronDown className="h-4 w-4 opacity-70" />
+        </button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="start" sideOffset={0} className="w-72 rounded-t-none p-1">
+        {categories.map((category) => (
+          <DropdownMenuItem
+            key={category.id}
+            onSelect={() => navigate(`/products?category=${category.slug}`)}
+            className="flex justify-between gap-4 py-2"
+          >
+            <span>{category.name}</span>
+            {category.productCount !== undefined && (
+              <span className="text-xs tabular-nums text-muted-foreground">{category.productCount}</span>
+            )}
+          </DropdownMenuItem>
+        ))}
+        <DropdownMenuSeparator />
+        <DropdownMenuItem onSelect={() => navigate("/products")} className="py-2 font-medium">
+          Xem tất cả sản phẩm
+        </DropdownMenuItem>
+      </DropdownMenuContent>
+    </DropdownMenu>
+  );
+}
+
+function MobileMenu() {
+  const [open, setOpen] = useState(false);
+  const categories = useCategories();
+  const onHashClick = useHashNavigation();
+  const close = () => setOpen(false);
+
+  return (
+    <Sheet open={open} onOpenChange={setOpen}>
+      <SheetTrigger asChild>
+        <Button variant="ghost" size="icon" className="lg:hidden -ml-2" aria-label="Mở menu">
+          <Menu className="h-5 w-5" />
+        </Button>
+      </SheetTrigger>
+      <SheetContent side="left" className="w-[300px] overflow-y-auto p-0">
+        <SheetHeader className="border-b px-5 py-4 text-left">
+          <SheetTitle className="font-display text-xl">AutoLux</SheetTitle>
+        </SheetHeader>
+        <nav aria-label="Menu chính" className="px-2 py-3">
+          {NAV_ITEMS.map(({ to, label }) => (
+            <Link
+              key={to}
+              to={to}
+              onClick={(event) => { onHashClick(event, to); close(); }}
+              className="block rounded-md px-3 py-2.5 text-[15px] font-medium hover:bg-accent"
+            >
+              {label}
+            </Link>
+          ))}
+        </nav>
+        {categories.length > 0 && (
+          <div className="border-t px-2 py-3">
+            <p className="px-3 pb-2 text-sm font-semibold text-muted-foreground">Danh mục sản phẩm</p>
+            {categories.map((category) => (
+              <Link
+                key={category.id}
+                to={`/products?category=${category.slug}`}
+                onClick={close}
+                className="flex justify-between rounded-md px-3 py-2 text-sm hover:bg-accent"
+              >
+                <span>{category.name}</span>
+                <span className="tabular-nums text-muted-foreground">{category.productCount}</span>
+              </Link>
+            ))}
+          </div>
+        )}
+        <a href={`tel:${COMPANY_HOTLINE_TEL}`} className="mx-5 my-4 flex items-center gap-2 text-sm font-semibold">
+          <Phone className="h-4 w-4 text-primary" />Hotline {COMPANY.hotline}
+        </a>
+      </SheetContent>
+    </Sheet>
+  );
+}
+
+export const Header = memo(() => {
+  const { isAuthenticated } = useAuth();
+  const [openChangePassword, setOpenChangePassword] = useState(false);
+  const onHashClick = useHashNavigation();
 
   return (
     <>
-      <header className={`fixed top-0 left-0 right-0 z-50 transition-transform duration-300 ${isVisible ? 'translate-y-0' : '-translate-y-full'}`}>
-        {/* Row 1: Top bar */}
-        <div className="bg-gray-900 border-b border-gray-700">
-          <div className="w-full px-6">
-            <div className="grid grid-cols-3 items-center gap-4 py-4">
-              {/* Logo — left column */}
-              <div className="flex items-center justify-start">
-                <LogoArea />
-              </div>
-
-              {/* Search Bar — centre column */}
-              <div className="flex justify-center">
-                <div className="w-full max-w-md">
-                  <ProductSearchBar />
-                </div>
-              </div>
-
-              {/* Right Actions — right column */}
-              <div className="flex items-center justify-end gap-3 md:gap-4">
-                {/* Phone */}
-                <a
-                  href={`tel:${COMPANY_HOTLINE_TEL}`}
-                  className="hidden lg:flex items-center gap-2 text-sm text-gray-300 hover:text-white transition-colors"
-                >
-                  <Phone className="h-4 w-4" />
-                  <span>{COMPANY.hotline}</span>
-                </a>
-
-                {/* User Authentication */}
-                {isAuthenticated ? (
-                  <DropdownMenu>
-                    <DropdownMenuTrigger asChild>
-                      <Button
-                        variant="ghost"
-                        className="relative h-10 w-10 rounded-full hover:bg-gray-700"
-                      >
-                        <Avatar className="h-10 w-10">
-                          <AvatarImage src="" alt={user?.username || ""} />
-                          <AvatarFallback className="bg-primary/10 text-primary">
-                            {getUserInitials(user)}
-                          </AvatarFallback>
-                        </Avatar>
-                      </Button>
-                    </DropdownMenuTrigger>
-                    <DropdownMenuContent className="w-56" align="end" forceMount>
-                      <DropdownMenuLabel className="font-normal">
-                        <div className="flex flex-col space-y-1">
-                          <p className="text-sm font-medium leading-none">
-                            {user?.fullName || user?.username}
-                          </p>
-                          <p className="text-xs leading-none text-muted-foreground">
-                            {user?.email || user?.username}
-                          </p>
-                          <p className="text-xs leading-none text-muted-foreground">
-                            Role: {getHighestRole(user)}
-                          </p>
-                        </div>
-                      </DropdownMenuLabel>
-                      <DropdownMenuSeparator />
-                      {isAdmin(user) && (
-                        <DropdownMenuItem onClick={() => navigate("/admin")}>
-                          <Settings className="mr-2 h-4 w-4" />
-                          <span>Quản trị</span>
-                        </DropdownMenuItem>
-                      )}
-                      <DropdownMenuItem onClick={() => setOpenChangePassword(true)}>
-                        <KeyRound className="mr-2 h-4 w-4" />
-                        <span>Đổi mật khẩu</span>
-                      </DropdownMenuItem>
-                      <DropdownMenuItem onClick={() => navigate("/my-orders")}>
-                        <ClipboardList className="mr-2 h-4 w-4" />
-                        <span>Đơn hàng của tôi</span>
-                      </DropdownMenuItem>
-                      <DropdownMenuSeparator />
-                      <DropdownMenuItem onClick={handleLogout}>
-                        <LogOut className="mr-2 h-4 w-4" />
-                        <span>Đăng xuất</span>
-                      </DropdownMenuItem>
-                    </DropdownMenuContent>
-                  </DropdownMenu>
-                ) : (
-                  <a
-                    href="/auth"
-                    className="flex items-center justify-center w-10 h-10 rounded-full bg-gray-700 hover:bg-gray-600 transition-colors"
-                    title="Đăng nhập / Đăng ký"
-                  >
-                    <User className="h-5 w-5 text-gray-200" />
-                  </a>
-                )}
-
-                {/* Notification Bell - chỉ hiện khi đăng nhập */}
-                {isAuthenticated && <NotificationBell />}
-
-                <CartButton />
-                <Button
-                  variant="luxury"
-                  size="sm"
-                  className="hidden lg:inline-flex"
-                  onClick={() => {
-                    if (location.pathname === '/') {
-                      document.getElementById('contact')?.scrollIntoView({ behavior: 'smooth' });
-                    } else {
-                      navigate('/#contact');
-                    }
-                  }}
-                >
-                  Tư Vấn Miễn Phí
-                </Button>
-              </div>
+      <header className="sticky top-0 z-50 bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/85 border-b">
+        <div className="container mx-auto px-4">
+          <div className="flex h-16 items-center gap-3 lg:gap-6">
+            <MobileMenu />
+            <Logo />
+            <div className="hidden md:flex flex-1 justify-center">
+              <ProductSearchBar />
             </div>
+            <div className="ml-auto md:ml-0 flex items-center gap-1">
+              <a
+                href={`tel:${COMPANY_HOTLINE_TEL}`}
+                className="hidden lg:flex flex-col items-end mr-3 leading-tight"
+              >
+                <span className="text-xs text-muted-foreground">Hotline tư vấn</span>
+                <span className="text-sm font-semibold tabular-nums">{COMPANY.hotline}</span>
+              </a>
+              <AccountMenu onChangePassword={() => setOpenChangePassword(true)} />
+              {isAuthenticated && <NotificationBell />}
+              <CartLink />
+            </div>
+          </div>
+          <div className="md:hidden pb-3">
+            <ProductSearchBar />
           </div>
         </div>
 
-        {/* Row 2: Red navigation bar */}
-        <div className="bg-red-600 shadow-md">
-          <div className="container mx-auto px-4">
-            <div className="py-0">
-              <nav className="hidden md:flex items-center justify-center gap-1">
-                {[
-                  { href: "/", label: "Trang Chủ" },
-                  { href: "/products", label: "Sản Phẩm" },
-                  { href: "/cart", label: "Đặt Hàng" },
-                  { href: "/#services", label: "Dịch Vụ" },
-                  { href: "/blog", label: "Blog" },
-                ].map(({ href, label }) => (
-                  <Link
-                    key={href}
-                    to={href}
-                    onClick={() => {
-                      if (href.startsWith('/#') && location.pathname === '/') {
-                        document.getElementById(href.slice(2))?.scrollIntoView({ behavior: 'smooth' });
-                      }
-                    }}
-                    className="relative px-4 py-3 text-sm font-semibold text-white tracking-wide hover:bg-red-700 transition-colors duration-200 group"
-                  >
-                    {label}
-                    <span className="absolute bottom-0 left-0 w-full h-0.5 bg-white scale-x-0 group-hover:scale-x-100 transition-transform duration-200 origin-center" />
-                  </Link>
-                ))}
-                <Link
-                  to="/#contact"
-                  onClick={handleContactClick}
-                  className="relative px-4 py-3 text-sm font-semibold text-white tracking-wide hover:bg-red-700 transition-colors duration-200 group"
+        <div className="hidden lg:block border-t">
+          <div className="container mx-auto px-4 flex items-center">
+            <CategoryMenu />
+            <nav aria-label="Menu chính" className="flex items-center ml-2">
+              {NAV_ITEMS.map(({ to, label }) => (
+                <NavLink
+                  key={to}
+                  to={to}
+                  end={to.includes("#")}
+                  onClick={(event) => onHashClick(event, to)}
+                  className={({ isActive }) => cn(
+                    "relative inline-flex h-11 items-center px-4 text-sm font-medium text-foreground/80 hover:text-foreground",
+                    "after:absolute after:inset-x-4 after:bottom-0 after:h-0.5 after:bg-primary after:scale-x-0 after:transition-transform hover:after:scale-x-100",
+                    isActive && !to.includes("#") && "text-foreground after:scale-x-100",
+                  )}
                 >
-                  Liên Hệ
-                  <span className="absolute bottom-0 left-0 w-full h-0.5 bg-white scale-x-0 group-hover:scale-x-100 transition-transform duration-200 origin-center" />
-                </Link>
-              </nav>
-            </div>
+                  {label}
+                </NavLink>
+              ))}
+            </nav>
+            <p className="ml-auto text-sm text-muted-foreground">{COMPANY.hours}</p>
           </div>
         </div>
       </header>
 
-      {/* Change Password Dialog */}
-      <ChangePasswordDialog
-        open={openChangePassword}
-        onOpenChange={setOpenChangePassword}
-      />
+      <ChangePasswordDialog open={openChangePassword} onOpenChange={setOpenChangePassword} />
     </>
   );
 });

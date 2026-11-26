@@ -4,7 +4,7 @@ import { MyOrders } from "@/features/orders/components/MyOrders";
 const MyOrdersPage = () => {
   return (
     <StoreLayout>
-      <div className="pt-20">
+      <div className="pt-6">
         <MyOrders />
       </div>
     </StoreLayout>

@@ -31,7 +31,7 @@ src/
 - `services/`, `types/common/` và `components/ui/` không nhập API hoặc state từ một tính năng cụ thể. `app/components/` được phép ghép nhiều tính năng.
 - Phần giao diện lặp lại hoặc có trách nhiệm riêng được tách thành component; logic dữ liệu dùng lại nằm trong hook của tính năng. Ví dụ: `ProductCard`, `CategoryProductsRow`, `FilterContent`, `useProductPrimaryImages` và `useProductImageUploads`.
 - Trang được tải theo đường dẫn bằng `React.lazy`; từng mục quản trị cũng được tải khi mở. Route quản trị dùng chung phần kiểm tra quyền.
-- Trang cửa hàng dùng `StoreLayout`; danh mục sản phẩm ở `/products`. Luồng đặt hàng dùng giỏ hàng và `Checkout`; `/order` cũ chuyển về `/cart`.
+- Trang cửa hàng dùng `StoreLayout` (kể cả giỏ hàng). Header là `sticky`, nên trang không tự thêm `pt-*` để né header. Tiêu đề mục dùng `components/shared/SectionHeading`. Danh mục sản phẩm ở `/products`; lọc theo danh mục qua `?category=<slug>` (URL là nguồn sự thật, `ProductFilters` nhận `categoryId` từ trang). Luồng đặt hàng dùng giỏ hàng và `Checkout`; `/order` cũ chuyển về `/cart`.
 
 ## Kiểm tra
 

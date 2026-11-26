@@ -10,7 +10,8 @@ import type {
   BrandResponse,
   CategoryResponse,
 } from "@/features/products/types";
-import { useNavigate, useLocation } from "react-router-dom";
+import { Link, useNavigate, useLocation } from "react-router-dom";
+import { SectionHeading } from "@/components/shared/SectionHeading";
 import { CategoryProductsRow } from "./CategoryProductsRow";
 import { ProductCard } from "./ProductCard";
 import { useProductPrimaryImages } from "../hooks/useProductPrimaryImages";
@@ -25,6 +26,8 @@ interface ProductsProps {
   pageSize?: number;
   enablePagination?: boolean;
   showViewAll?: boolean;
+  /** Category-rows layout: how many category carousels to show (all when omitted). */
+  maxCategoryRows?: number;
 }
 
 const EMPTY_SEARCH: ProductSearchRequest = {};
@@ -46,6 +49,7 @@ export const Products = ({
   pageSize = 24,
   enablePagination = false,
   showViewAll = true,
+  maxCategoryRows,
 }: ProductsProps) => {
   const navigate = useNavigate();
   const location = useLocation();
@@ -179,9 +183,10 @@ export const Products = ({
   }
 
   if (layout === "category-rows") {
-    const categoriesForRows = selectedCategoryId
+    const categoriesForRows = (selectedCategoryId
       ? categoriesList.filter((category) => Number(category.id) === selectedCategoryId)
-      : categoriesList;
+      : categoriesList
+    ).slice(0, maxCategoryRows);
     const scrollState = location.state as
       | { scrollToProductId?: number; scrollToCategory?: string }
       | undefined;
@@ -189,49 +194,39 @@ export const Products = ({
     const scrollToCategory = scrollState?.scrollToCategory;
 
     return (
-      <section className="py-12 bg-muted/20">
-        <div className="container mx-auto px-4 space-y-12">
+      <section aria-labelledby="home-products" className="py-14 md:py-20">
+        <div className="container mx-auto px-4">
           {showHeader && (
-            <div className="text-center max-w-3xl mx-auto space-y-4">
-              <h2 className="text-4xl md:text-5xl font-bold text-foreground">
-                Sản Phẩm Theo Danh Mục
-              </h2>
-            </div>
+            <SectionHeading
+              id="home-products"
+              title="Sản phẩm theo danh mục"
+              description="Lọc nhanh theo thương hiệu ngay trong từng danh mục."
+              action={
+                <Button asChild variant="outline">
+                  <Link to="/products">Xem tất cả sản phẩm</Link>
+                </Button>
+              }
+            />
           )}
 
           {categoriesForRows.length === 0 && (
-            <div className="text-center py-12">
-              <p className="text-lg text-muted-foreground">Không có danh mục nào</p>
-            </div>
+            <p className="py-12 text-center text-muted-foreground">Chưa có danh mục sản phẩm nào.</p>
           )}
 
-          {showHeader && categoriesList.length > 0 && (
-            <div className="flex flex-wrap justify-center gap-3">
-              {categoryTabs.map((category) => (
-                <Button
-                  key={category.id ?? "all"}
-                  variant={selectedCategoryId === category.id ? "default" : "outline"}
-                  onClick={() => setSelectedCategoryId(category.id)}
-                  className="transition-all duration-300"
-                  disabled={isFetching && !productsLoading}
-                >
-                  {category.name}
-                </Button>
-              ))}
-            </div>
-          )}
-
+          <div className="divide-y">
           {categoriesForRows.map((category) => (
             <CategoryProductsRow
               key={category.id}
               categoryId={Number(category.id)}
               categoryName={category.name}
+              categorySlug={category.slug}
               perCategoryLimit={perCategoryLimit}
               scrollToProductId={scrollToProductId}
               scrollToCategory={scrollToCategory}
               renderProduct={(product) => <ProductCard product={product} />}
             />
           ))}
+          </div>
         </div>
       </section>
     );

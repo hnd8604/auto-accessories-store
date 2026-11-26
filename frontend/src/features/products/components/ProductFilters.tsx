@@ -13,13 +13,16 @@ interface ProductFiltersProps {
   onSearch: (params: ProductSearchRequest) => void;
   onSort: (sort: string) => void;
   initialKeyword?: string;
+  /** Selected category, owned by the page (it lives in the URL). */
+  categoryId: number | null;
+  onCategoryChange: (categoryId: number | null) => void;
 }
 
-export const ProductFilters = ({ onSearch, onSort, initialKeyword = "" }: ProductFiltersProps) => {
+export const ProductFilters = ({ onSearch, onSort, initialKeyword = "", categoryId, onCategoryChange }: ProductFiltersProps) => {
   const [searchQuery, setSearchQuery] = useState(initialKeyword);
   const [debouncedSearchQuery, setDebouncedSearchQuery] = useState(initialKeyword);
   const [priceRange, setPriceRange] = useState([0, 50000000]);
-  const [selectedCategories, setSelectedCategories] = useState<number[]>([]);
+  const selectedCategories = useMemo(() => (categoryId ? [categoryId] : []), [categoryId]);
   const [selectedBrands, setSelectedBrands] = useState<number[]>([]);
   const [inStockOnly, setInStockOnly] = useState(false);
   const [showFilters, setShowFilters] = useState(false);
@@ -105,10 +108,8 @@ export const ProductFilters = ({ onSearch, onSort, initialKeyword = "" }: Produc
     setSelectedBrands((prev) => prev.filter((id) => brands.some((brand) => brand.id === id)));
   }, [activeCategoryId, brands]);
 
-  const handleCategoryToggle = (categoryId: number) => {
-    setSelectedCategories(prev =>
-      prev.includes(categoryId) ? [] : [categoryId]
-    );
+  const handleCategoryToggle = (id: number) => {
+    onCategoryChange(selectedCategories.includes(id) ? null : id);
   };
 
   const handleBrandToggle = (brandId: number) => {
@@ -121,7 +122,7 @@ export const ProductFilters = ({ onSearch, onSort, initialKeyword = "" }: Produc
     setSearchQuery("");
     setDebouncedSearchQuery("");
     setPriceRange([0, 50000000]);
-    setSelectedCategories([]);
+    onCategoryChange(null);
     setSelectedBrands([]);
     setInStockOnly(false);
   };

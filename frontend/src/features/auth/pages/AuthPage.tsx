@@ -166,7 +166,7 @@ const AuthPage = () => {
 
   return (
     <StoreLayout>
-      <div className="pt-20 pb-16 px-4">
+      <div className="py-12 px-4">
         <div className="container mx-auto max-w-md">
           <div className="text-center mb-8">
             <div className="flex items-center justify-center mb-4">
