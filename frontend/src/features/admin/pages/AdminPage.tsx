@@ -9,13 +9,13 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useAuth } from "@/features/auth/hooks/useAuth";
 import { useLogout } from "@/features/auth/hooks/useLogout";
 import { useToast } from "@/hooks/use-toast";
 import NotFoundPage from "@/app/pages/NotFoundPage";
 import { AdminContent } from "../components/AdminContent";
-import { adminSections, isAdminSection } from "../sections";
+import { adminSectionGroups, isAdminSection } from "../sections";
 
 export default function AdminPage() {
   const { section: sectionParam } = useParams<{ section: string }>();
@@ -40,26 +40,41 @@ export default function AdminPage() {
   };
 
   return (
-    <div className="flex min-h-screen bg-gray-50">
-      <aside className="hidden lg:flex lg:flex-col w-64 shrink-0 bg-white border-r shadow-sm">
-        <div className="p-6 border-b flex items-center gap-2">
-          <Car className="h-8 w-8 text-primary" />
-          <div>
-            <h1 className="text-lg font-bold">AutoLux</h1>
-            <p className="text-xs text-muted-foreground">Admin Dashboard</p>
+    <div className="flex min-h-screen bg-concrete/50">
+      <aside className="hidden lg:flex lg:flex-col w-64 shrink-0 bg-white border-r sticky top-0 h-screen">
+        <div className="h-16 px-6 border-b flex items-center gap-2.5">
+          <Car className="h-6 w-6 text-primary" />
+          <div className="leading-tight">
+            <p className="font-display text-lg font-bold">AutoLux</p>
+            <p className="text-xs text-muted-foreground">Quản trị cửa hàng</p>
           </div>
         </div>
 
-        <nav aria-label="Quản trị" className="flex-1 p-4 space-y-1">
-          {adminSections.map(({ id, label, icon: Icon }) => (
-            <Button key={id} asChild
-              variant={activeSection === id ? "secondary" : "ghost"}
-              className="w-full justify-start">
-              <Link to={`/admin/${id}`} aria-current={activeSection === id ? "page" : undefined}>
-                <Icon className="mr-2 h-4 w-4" />
-                {label}
-              </Link>
-            </Button>
+        <nav aria-label="Quản trị" className="flex-1 overflow-y-auto px-3 py-4 space-y-5">
+          {adminSectionGroups.map((group) => (
+            <div key={group.label}>
+              <p className="px-3 pb-1.5 text-xs font-semibold text-muted-foreground">{group.label}</p>
+              <div className="space-y-0.5">
+                {group.sections.map(({ id, label, icon: Icon }) => {
+                  const active = activeSection === id;
+                  return (
+                    <Link
+                      key={id}
+                      to={`/admin/${id}`}
+                      aria-current={active ? "page" : undefined}
+                      className={`relative flex h-9 items-center gap-3 rounded-md px-3 text-sm font-medium transition-colors ${
+                        active
+                          ? "bg-concrete text-foreground before:absolute before:left-0 before:top-1.5 before:bottom-1.5 before:w-0.5 before:rounded-full before:bg-primary"
+                          : "text-foreground/70 hover:bg-concrete/60 hover:text-foreground"
+                      }`}
+                    >
+                      <Icon className="h-4 w-4 shrink-0" />
+                      {label}
+                    </Link>
+                  );
+                })}
+              </div>
+            </div>
           ))}
         </nav>
 
@@ -104,8 +119,13 @@ export default function AdminPage() {
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
-                {adminSections.map(({ id, label }) => (
-                  <SelectItem key={id} value={id}>{label}</SelectItem>
+                {adminSectionGroups.map((group) => (
+                  <SelectGroup key={group.label}>
+                    <SelectLabel>{group.label}</SelectLabel>
+                    {group.sections.map(({ id, label }) => (
+                      <SelectItem key={id} value={id}>{label}</SelectItem>
+                    ))}
+                  </SelectGroup>
                 ))}
               </SelectContent>
             </Select>

@@ -1,8 +1,7 @@
 import { useState, useEffect, useMemo } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
-import { Search, Filter, SlidersHorizontal, X } from "lucide-react";
+import { Filter, SlidersHorizontal, X } from "lucide-react";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 import { CategoriesApi } from "@/features/categories/api/categories";
@@ -14,13 +13,16 @@ interface ProductFiltersProps {
   onSearch: (params: ProductSearchRequest) => void;
   onSort: (sort: string) => void;
   initialKeyword?: string;
+  /** Selected category, owned by the page (it lives in the URL). */
+  categoryId: number | null;
+  onCategoryChange: (categoryId: number | null) => void;
 }
 
-export const ProductFilters = ({ onSearch, onSort, initialKeyword = "" }: ProductFiltersProps) => {
+export const ProductFilters = ({ onSearch, onSort, initialKeyword = "", categoryId, onCategoryChange }: ProductFiltersProps) => {
   const [searchQuery, setSearchQuery] = useState(initialKeyword);
   const [debouncedSearchQuery, setDebouncedSearchQuery] = useState(initialKeyword);
   const [priceRange, setPriceRange] = useState([0, 50000000]);
-  const [selectedCategories, setSelectedCategories] = useState<number[]>([]);
+  const selectedCategories = useMemo(() => (categoryId ? [categoryId] : []), [categoryId]);
   const [selectedBrands, setSelectedBrands] = useState<number[]>([]);
   const [inStockOnly, setInStockOnly] = useState(false);
   const [showFilters, setShowFilters] = useState(false);
@@ -106,10 +108,8 @@ export const ProductFilters = ({ onSearch, onSort, initialKeyword = "" }: Produc
     setSelectedBrands((prev) => prev.filter((id) => brands.some((brand) => brand.id === id)));
   }, [activeCategoryId, brands]);
 
-  const handleCategoryToggle = (categoryId: number) => {
-    setSelectedCategories(prev =>
-      prev.includes(categoryId) ? [] : [categoryId]
-    );
+  const handleCategoryToggle = (id: number) => {
+    onCategoryChange(selectedCategories.includes(id) ? null : id);
   };
 
   const handleBrandToggle = (brandId: number) => {
@@ -122,7 +122,7 @@ export const ProductFilters = ({ onSearch, onSort, initialKeyword = "" }: Produc
     setSearchQuery("");
     setDebouncedSearchQuery("");
     setPriceRange([0, 50000000]);
-    setSelectedCategories([]);
+    onCategoryChange(null);
     setSelectedBrands([]);
     setInStockOnly(false);
   };
@@ -130,31 +130,18 @@ export const ProductFilters = ({ onSearch, onSort, initialKeyword = "" }: Produc
   const hasActiveFilters = debouncedSearchQuery || selectedCategories.length > 0 || 
     selectedBrands.length > 0 || priceRange[0] > 0 || priceRange[1] < 50000000 || inStockOnly;
 
-  return (
-    <div className="bg-card border-b border-border/50 py-6 mt-4">
-      <div className="container mx-auto px-4">
-        <div className="flex flex-col lg:flex-row gap-4 items-center justify-between">
-          {/* Search */}
-          <div className="relative flex-1 max-w-md">
-            <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-            <Input
-              placeholder="Tìm kiếm sản phẩm..."
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              className="pl-10"
-            />
-            {searchQuery && (
-              <Button
-                variant="ghost"
-                size="icon"
-                className="absolute right-1 top-1/2 transform -translate-y-1/2 h-8 w-8"
-                onClick={() => setSearchQuery("")}
-              >
-                <X className="h-4 w-4" />
-              </Button>
-            )}
-          </div>
+  // Filters set inside the panel; the keyword is shown separately as its own chip.
+  const activeFilterCount =
+    selectedCategories.length +
+    selectedBrands.length +
+    (inStockOnly ? 1 : 0) +
+    (priceRange[0] > 0 || priceRange[1] < 50000000 ? 1 : 0);
 
+  return (
+    <div className="bg-card border-b border-border/50 py-3">
+      <div className="container mx-auto px-4">
+        {/* Search lives in the header; this bar only sorts and filters. */}
+        <div className="flex flex-wrap gap-4 items-center justify-end">
           {/* Sort & Filter Controls */}
           <div className="flex items-center gap-4">
             {/* Sort */}
@@ -219,9 +206,9 @@ export const ProductFilters = ({ onSearch, onSort, initialKeyword = "" }: Produc
             >
               <Filter className="h-4 w-4 mr-2" />
               Bộ Lọc
-              {hasActiveFilters && (
+              {activeFilterCount > 0 && (
                 <Badge variant="destructive" className="ml-2 h-5 w-5 rounded-full p-0 flex items-center justify-center">
-                  {(selectedCategories.length + selectedBrands.length + (inStockOnly ? 1 : 0))}
+                  {activeFilterCount}
                 </Badge>
               )}
             </Button>
@@ -231,6 +218,18 @@ export const ProductFilters = ({ onSearch, onSort, initialKeyword = "" }: Produc
         {/* Active Filters Display */}
         {hasActiveFilters && (
           <div className="flex flex-wrap gap-2 mt-4">
+            {debouncedSearchQuery.trim() && (
+              <Badge variant="secondary" className="gap-1">
+                Từ khóa: {debouncedSearchQuery.trim()}
+                <X
+                  className="h-3 w-3 cursor-pointer"
+                  onClick={() => {
+                    setSearchQuery("");
+                    setDebouncedSearchQuery("");
+                  }}
+                />
+              </Badge>
+            )}
             {selectedCategories.map(catId => {
               const category = categories.find(c => Number(c.id) === catId);
               return (

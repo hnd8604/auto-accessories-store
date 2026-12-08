@@ -161,7 +161,7 @@ File: `src/main/java/app/store/service/CartService.java`
 | Method | Auth | Mô tả |
 |--------|------|-------|
 | `getMyCart()` | User | Lấy giỏ của user hiện tại (theo username trong token) |
-| `getCartById(cartId)` | `CART_GET_BY_ID` | Lấy giỏ theo id |
+| `getCartById(cartId)` | `CART_GET_BY_ID` (chỉ ADMIN) | Lấy giỏ theo id — không kiểm tra chủ sở hữu, nên quyền này không được cấp cho USER (xem migration V3) |
 | `addItemToCart(request)` | User | Thêm sản phẩm vào giỏ của user hiện tại (theo username trong token), gọi `addItem` |
 | `addItem(cart, productId, quantity)` | — | Dùng nội bộ: nếu đã có thì cộng dồn, chưa có thì tạo `CartItem`. **Kiểm tra tồn kho** (`quantity <= stockQuantity`) |
 | `removeItemFromCart(cartId, itemId)` | `CART_REMOVE_ITEM` | Xoá item; item phải thuộc giỏ của user hiện tại và đúng `cartId` |

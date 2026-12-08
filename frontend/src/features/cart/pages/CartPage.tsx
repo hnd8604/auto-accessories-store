@@ -1,4 +1,6 @@
 import { Button } from "@/components/ui/button";
+import { StoreLayout } from "@/app/components/StoreLayout";
+import { SectionHeading } from "@/components/shared/SectionHeading";
 import { Card } from "@/components/ui/card";
 import { Separator } from "@/components/ui/separator";
 import { Minus, Plus, X, ShoppingCart, ArrowLeft, Image as ImageIcon, Trash2 } from "lucide-react";
@@ -147,27 +149,21 @@ export default function CartPage() {
   }, [clearCart]);
 
   return (
-    <div className="min-h-screen bg-background py-8">
+    <StoreLayout>
+    <main className="bg-background py-8">
       <div className="container mx-auto px-4 max-w-7xl">
         {/* Header */}
-        <div className="flex items-center gap-4 mb-8">
-          <Button
-            variant="ghost"
-            size="icon"
-            onClick={() => navigate(-1)}
-          >
-            <ArrowLeft className="h-5 w-5" />
-          </Button>
-          <div>
-            <h1 className="text-3xl font-bold flex items-center gap-2">
-              <ShoppingCart className="h-8 w-8" />
-              Giỏ Hàng
-            </h1>
-            <p className="text-muted-foreground mt-1">
-              {itemCount} sản phẩm trong giỏ hàng
-            </p>
-          </div>
-        </div>
+        <SectionHeading
+          as="h1"
+          title="Giỏ hàng"
+          description={`${itemCount} sản phẩm trong giỏ hàng`}
+          action={
+            <Button variant="outline" onClick={() => navigate("/products")}>
+              <ArrowLeft className="h-4 w-4" />
+              Tiếp tục mua sắm
+            </Button>
+          }
+        />
 
         {/* Guest User with Session Cart */}
         {isError || (!isAuthenticated && sessionProductQueries.some((query) => query.isError)) ? (
@@ -456,6 +452,7 @@ export default function CartPage() {
         onClose={() => setIsCheckoutOpen(false)}
         onComplete={handleOrderComplete}
       />
-    </div>
+    </main>
+    </StoreLayout>
   );
 }

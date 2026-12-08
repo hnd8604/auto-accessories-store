@@ -20,7 +20,14 @@ export default {
 			}
 		},
 		extend: {
+			fontFamily: {
+				sans: ['"Be Vietnam Pro"', 'system-ui', 'sans-serif'],
+				display: ['"Barlow Semi Condensed"', '"Be Vietnam Pro"', 'system-ui', 'sans-serif'],
+			},
 			colors: {
+				ink: 'hsl(var(--ink))',
+				concrete: 'hsl(var(--concrete))',
+				asphalt: 'hsl(var(--asphalt))',
 				border: 'hsl(var(--border))',
 				input: 'hsl(var(--input))',
 				ring: 'hsl(var(--ring))',

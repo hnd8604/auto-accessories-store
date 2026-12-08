@@ -20,6 +20,9 @@ import { useCart } from "@/features/cart/hooks/useCart";
 import { useToast } from "@/hooks/use-toast";
 import { formatPrice } from "@/utils/formatPrice";
 
+/** Below this many units left, show an exact "only N left" hint instead of hiding the count. */
+const LOW_STOCK_THRESHOLD = 5;
+
 export const ProductDetailPage = () => {
   const { slug } = useParams<{ slug: string }>();
   const navigate = useNavigate();
@@ -112,7 +115,7 @@ export const ProductDetailPage = () => {
   if (productLoading || imagesLoading) {
     return (
       <StoreLayout>
-        <div className="pt-20 flex items-center justify-center min-h-[60vh]">
+        <div className="flex items-center justify-center min-h-[60vh]">
           <Loader2 className="h-12 w-12 animate-spin text-primary" />
         </div>
       </StoreLayout>
@@ -122,7 +125,7 @@ export const ProductDetailPage = () => {
   if (!product) {
     return (
       <StoreLayout>
-        <div className="pt-20 container mx-auto px-4 py-12">
+        <div className="container mx-auto px-4 py-12">
           <div className="text-center">
             <h1 className="text-2xl font-bold mb-4">Không tìm thấy sản phẩm</h1>
           </div>
@@ -133,7 +136,7 @@ export const ProductDetailPage = () => {
 
   return (
     <StoreLayout>
-      <div className="pt-20">
+      <div>
         <div className="container mx-auto px-4 py-8">
           <div className="mb-4">
             <Button variant="ghost" className="px-2" onClick={handleBack}>
@@ -246,7 +249,7 @@ export const ProductDetailPage = () => {
               {product.description && (
                 <div>
                   <h3 className="text-lg font-semibold mb-2">Mô tả sản phẩm</h3>
-                  <p className="text-muted-foreground leading-relaxed">
+                  <p className="text-muted-foreground leading-relaxed whitespace-pre-line">
                     {product.description}
                   </p>
                 </div>
@@ -278,9 +281,11 @@ export const ProductDetailPage = () => {
                     >
                       +
                     </Button>
-                    <span className="text-sm text-muted-foreground ml-2">
-                      {product.stockQuantity} sản phẩm có sẵn
-                    </span>
+                    {product.stockQuantity > 0 && product.stockQuantity <= LOW_STOCK_THRESHOLD && (
+                      <span className="text-sm font-medium text-orange-600 ml-2">
+                        Chỉ còn {product.stockQuantity} sản phẩm
+                      </span>
+                    )}
                   </div>
                 </div>
 

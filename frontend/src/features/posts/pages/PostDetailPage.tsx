@@ -10,7 +10,7 @@ import { renderContent } from "@/utils/contentRenderer";
 
 const LoadingState = () => (
   <StoreLayout>
-    <div className="pt-20 flex items-center justify-center min-h-[60vh]">
+    <div className="flex items-center justify-center min-h-[60vh]">
       <Loader2 className="h-12 w-12 animate-spin text-primary" />
     </div>
   </StoreLayout>
@@ -18,7 +18,7 @@ const LoadingState = () => (
 
 const ErrorState = ({ onBack }: { onBack: () => void }) => (
   <StoreLayout>
-    <div className="pt-20 container mx-auto px-4 py-12">
+    <div className="container mx-auto px-4 py-12">
       <div className="text-center">
         <h1 className="text-3xl font-bold mb-4">Không tìm thấy bài viết</h1>
         <Button onClick={onBack}>
@@ -89,7 +89,7 @@ export const PostDetailPage = () => {
 
   return (
     <StoreLayout>
-      <div className="pt-20">
+      <div>
         <article className="container mx-auto px-4 py-12 max-w-4xl">
           <Button
             variant="ghost"

@@ -4,9 +4,7 @@ import { Blog } from "@/features/posts/components/Blog";
 const BlogPage = () => {
   return (
     <StoreLayout>
-      <div className="pt-20">
-        <Blog />
-      </div>
+      <Blog variant="page" />
     </StoreLayout>
   );
 };

@@ -1,13 +1,10 @@
-import { useNavigate } from "react-router-dom";
+import { Link } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
-import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
-import { ImageIcon, ArrowRight } from "lucide-react";
+import { SectionHeading } from "@/components/shared/SectionHeading";
 import { ServicesApi } from "@/features/services/api/services";
 
 export const Services = () => {
-  const navigate = useNavigate();
-
   const { data, isLoading } = useQuery({
     queryKey: ["services"],
     queryFn: () => ServicesApi.getAll(),
@@ -16,74 +13,57 @@ export const Services = () => {
 
   const services = data?.result || [];
 
+  if (!isLoading && services.length === 0) return null;
+
   return (
-    <section id="services" className="scroll-mt-32 py-20 bg-gradient-to-b from-background to-muted/20">
+    <section id="services" aria-labelledby="services-title" className="scroll-mt-28 bg-asphalt text-white py-14 md:py-20">
       <div className="container mx-auto px-4">
-        {/* Header */}
-        <div className="text-center mb-12">
-          <h2 className="text-4xl md:text-5xl font-bold text-foreground mb-4">
-            Dịch Vụ
-            <span className="bg-gradient-accent bg-clip-text text-transparent"> Chuyên Nghiệp</span>
-          </h2>
-          <p className="text-lg text-muted-foreground max-w-2xl mx-auto">
-            Chúng tôi cung cấp đầy đủ các dịch vụ nội thất ô tô với chất lượng tốt nhất,
-            đội ngũ kỹ thuật viên dày dặn kinh nghiệm.
-          </p>
-        </div>
+        <SectionHeading
+          id="services-title"
+          title={<span className="text-white">Dịch vụ lắp đặt và chăm sóc xe</span>}
+          description={
+            <span className="text-white/70">
+              Mua phụ kiện xong, kỹ thuật viên lắp tại cửa hàng hoặc tận nơi. Đi dây gọn, giữ nguyên hệ thống điện zin.
+            </span>
+          }
+          action={
+            <Link to="/#contact" className="inline-flex h-10 items-center rounded-md bg-primary px-4 text-sm font-semibold hover:bg-primary/90">
+              Đặt lịch lắp đặt
+            </Link>
+          }
+        />
 
-        {/* Grid */}
-        {isLoading ? (
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
-            {Array.from({ length: 3 }).map((_, i) => (
-              <div key={i} className="space-y-4 p-5 border border-border/50 rounded-xl">
-                <Skeleton className="h-6 w-3/4" />
-                <Skeleton className="h-4 w-full" />
-                <Skeleton className="h-4 w-5/6" />
-                <Skeleton className="h-4 w-4/6" />
-                <Skeleton className="h-4 w-3/4" />
-                <Skeleton className="h-10 w-full mt-2" />
-              </div>
-            ))}
-          </div>
-        ) : services.length === 0 ? (
-          <div className="text-center py-16 text-muted-foreground">
-            <ImageIcon className="h-16 w-16 mx-auto mb-4 opacity-30" />
-            <p className="text-lg">Chưa có dịch vụ nào được cập nhật.</p>
-          </div>
-        ) : (
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
-            {services.map((service) => (
-              <div
-                key={service.id}
-                className="group bg-gradient-card border border-border/50 hover:border-primary/50 rounded-xl overflow-hidden transition-all duration-300 hover:shadow-card hover:-translate-y-1 flex flex-col"
-              >
-                {/* Content */}
-                <div className="p-5 flex flex-col flex-1">
-                  <div className="mb-3">
-                    <h3 className="text-lg font-bold text-foreground leading-snug">{service.name}</h3>
-                  </div>
-
-                  {service.shortDescription && (
-                    <p className="text-sm text-muted-foreground leading-relaxed mb-3 line-clamp-2">
-                      {service.shortDescription}
-                    </p>
-                  )}
-
-                  <div className="mt-auto">
-                    <Button
-                      className="w-full group-hover:bg-primary group-hover:text-primary-foreground transition-colors"
-                      variant="outline"
-                      onClick={() => navigate(`/services/${service.slug}`)}
-                    >
-                      Xem Chi Tiết
-                      <ArrowRight className="h-4 w-4 ml-2 transition-transform group-hover:translate-x-1" />
-                    </Button>
-                  </div>
-                </div>
-              </div>
-            ))}
-          </div>
-        )}
+        <ul className="grid gap-x-10 md:grid-cols-2 lg:grid-cols-3">
+          {isLoading
+            ? Array.from({ length: 3 }).map((_, i) => (
+                <li key={i} className="border-t border-white/15 py-6 space-y-3">
+                  <Skeleton className="h-6 w-2/3 bg-white/10" />
+                  <Skeleton className="h-4 w-full bg-white/10" />
+                </li>
+              ))
+            : services.map((service) => (
+                <li key={service.id} className="border-t border-white/15">
+                  <Link to={`/services/${service.slug}`} className="group flex gap-4 py-6">
+                    {service.primaryImageUrl && (
+                      <img
+                        src={service.primaryImageUrl}
+                        alt=""
+                        loading="lazy"
+                        className="h-20 w-20 shrink-0 rounded-md object-cover bg-white/5"
+                      />
+                    )}
+                    <div className="min-w-0">
+                      <h3 className="font-display text-xl font-semibold leading-tight group-hover:underline underline-offset-4 decoration-primary decoration-2">
+                        {service.name}
+                      </h3>
+                      {service.shortDescription && (
+                        <p className="mt-1.5 text-sm text-white/65 leading-relaxed line-clamp-2">{service.shortDescription}</p>
+                      )}
+                    </div>
+                  </Link>
+                </li>
+              ))}
+        </ul>
       </div>
     </section>
   );

@@ -3,3 +3,4 @@ export * from "./ConfirmDialog";
 export * from "./FormDialog";
 export * from "./RichTextEditor";
 export * from "./ContentPreview";
+export * from "./SectionHeading";

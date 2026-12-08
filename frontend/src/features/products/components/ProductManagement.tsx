@@ -363,7 +363,7 @@ export const ProductManagement = ({
         <CardHeader>
           <CardTitle>Danh sách sản phẩm</CardTitle>
           <CardDescription>
-            Quản lý sản phẩm dịch vụ nội thất ô tô ({products.length} sản phẩm)
+            Quản lý sản phẩm ({products.length} sản phẩm)
           </CardDescription>
         </CardHeader>
         <CardContent>
