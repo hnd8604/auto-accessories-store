@@ -1,93 +1,148 @@
-# Auto Accessories Store
+# AutoLux — sàn thương mại điện tử phụ kiện nội thất ô tô
 
-Ứng dụng thương mại điện tử full-stack dành cho cửa hàng phụ kiện ô tô. Hệ thống hỗ trợ quản lý sản phẩm, giỏ hàng, đơn hàng, thanh toán trực tuyến, nội dung blog, dịch vụ chuyên nghiệp và tương tác thời gian thực giữa khách hàng với quản trị viên.
+Ứng dụng e-commerce full-stack: khách mua phụ kiện nội thất ô tô, đặt hàng, thanh toán VietQR
+và chat trực tiếp với cửa hàng; admin quản lý sản phẩm, đơn hàng, nội dung và người dùng.
 
-## Tính năng chính
+Backend là một REST API Spring Boot (Java 21) với phân quyền tới mức **permission**, frontend là
+SPA React + TypeScript. Cùng một artifact chạy cho cả dev và prod, khác biệt chỉ đến từ config
+bên ngoài (`application-dev.yaml` / `application-prod.yaml` + `.env.dev` / `.env.prod`).
 
-### Khách hàng
+## Những điểm đáng xem
 
-- Xem, tìm kiếm và lọc sản phẩm theo danh mục, thương hiệu.
-- Quản lý giỏ hàng cho cả khách vãng lai và người dùng đã đăng nhập.
-- Đăng ký, đăng nhập bằng tài khoản hoặc Google OAuth2; đổi và khôi phục mật khẩu.
-- Đặt hàng, theo dõi lịch sử và trạng thái đơn hàng.
-- Thanh toán trực tuyến qua payOS.
-- Xem bài viết, dịch vụ và chi tiết sản phẩm.
-- Nhận thông báo đơn hàng qua email và SSE.
-- Trò chuyện trực tiếp với cửa hàng qua WebSocket/STOMP.
+### 1. Giỏ hàng kép: khách vãng lai và người đã đăng nhập
 
-### Quản trị viên
+- Khách chưa đăng nhập có **session cart** (`SessionCartService`), người đã đăng nhập có giỏ trong
+  database (`CartService`).
+- Khi đăng nhập, `CartSyncService` gộp session cart vào giỏ DB: lọc trước các sản phẩm đã bị xoá
+  để không truy vấn từng id trong vòng lặp, một item hỏng **không** làm hỏng cả lần đăng nhập,
+  và session cart được xoá sau khi gộp để không sync lại.
 
-- Quản lý sản phẩm, hình ảnh, danh mục và thương hiệu.
-- Quản lý đơn hàng, người dùng, vai trò và quyền hạn.
-- Quản lý banner, bài viết, danh mục bài viết và dịch vụ.
-- Theo dõi thông báo và trả lời hội thoại của khách hàng.
-- Tải ảnh lên Cloudinary thông qua backend.
+### 2. Vòng đời đơn hàng có kiểm kho và hoàn kho
 
-## Công nghệ sử dụng
+- Tạo đơn: kiểm tồn kho từng dòng trước khi ghi, rồi trừ kho trong cùng transaction;
+  thiếu hàng → từ chối cả đơn.
+- Huỷ đơn: **hoàn kho** lại đúng số lượng từng `OrderDetail`.
+- Thay đổi đơn phát event nội bộ (`OrderEventProducer` qua `ApplicationEventPublisher`);
+  `OrderNotificationConsumer` xử lý **bất đồng bộ** → tạo notification và gửi email, không chặn
+  response của người đặt hàng.
+
+### 3. Thanh toán payOS — webhook không xử lý trùng
+
+- `PayosGateway` tạo payment link VietQR; `PaymentController` nhận webhook của payOS, xác thực
+  bằng **HMAC-SHA256** tính từ Checksum Key trên chính body (không tin IP hay header).
+- `PaymentRecorder` **idempotent**: `existsByReferenceCode` chặn cùng một giao dịch được ghi
+  hai lần (payOS có thể gọi lại webhook), và log cảnh báo nếu đơn đã `PAID` lại nhận thêm tiền.
+
+### 4. Auth và phân quyền
+
+- JWT access/refresh token; token đã thu hồi lưu ở `InvalidatedToken`.
+- RBAC tới mức permission: quyền của mỗi role cache trong **Redis** dưới dạng set
+  `role:<ROLE>:perms` (`RolePermissionRepository`), `RolePermissionAuthoritiesConverter` nạp
+  chúng vào authorities của request → endpoint chỉ cần khai báo permission cần thiết.
+- **Google OAuth2** (`GoogleAuthService`) tự liên kết với tài khoản email đã có thay vì tạo
+  trùng người dùng.
+- Khôi phục mật khẩu bằng **OTP qua email**, phiên reset lưu trong Redis
+  (`ResetPasswordSession`) có TTL và giới hạn số lần thử.
+
+### 5. Tìm kiếm sản phẩm bằng JPA Specification
+
+`ProductSpecification` ghép predicate động trong một truy vấn duy nhất: keyword (tên +
+mô tả, không phân biệt hoa thường), danh mục, thương hiệu, khoảng giá, còn hàng / hết hàng —
+không cần viết tổ hợp query cho từng bộ lọc.
+
+### 6. Realtime: live chat và thông báo
+
+- **Live chat WebSocket/STOMP**: handshake `/ws/**` để public (SockJS không gửi được header
+  `Authorization`), việc xác thực đặt ở tầng STOMP — `StompAuthChannelInterceptor` đọc
+  `Authorization` ở frame `CONNECT`, token sai thì từ chối kết nối, không có token thì là
+  **khách chat không đăng nhập**.
+- **SSE** (`SseEmitterService`) đẩy thông báo đơn hàng / hội thoại cho admin và khách.
+
+### 7. Vận hành
+
+- **Flyway** quản lý schema và seed role/permission, chạy khi backend khởi động.
+- Ảnh sản phẩm/nội dung upload qua backend lên **Cloudinary** — secret không bao giờ xuống
+  frontend; `vite.config.ts` chỉ nạp biến có tiền tố `VITE_` từ `.env.dev` dùng chung ở thư mục gốc,
+  nên các secret không tiền tố trong cùng file không thể lọt vào bundle.
+- **328 test JUnit** trên backend; CI dùng `dorny/paths-filter` để chỉ chạy job backend hoặc
+  frontend theo phần repo bị thay đổi, và tự huỷ lần chạy cũ khi push liên tiếp.
+- Xử lý lỗi tập trung bằng global exception handler với bộ mã lỗi thống nhất.
+
+## Kiến trúc
+
+```
+                   ┌───────────────────────────────────────┐
+  Browser ───────► │ frontend  React + TS + Vite :3000     │
+                   │ proxy /api → backend                  │
+                   └──────────┬────────────────┬───────────┘
+                     REST+SSE │                │ WebSocket / STOMP
+                   ┌──────────▼────────────────▼───────────┐
+                   │ backend  Spring Boot :8082/api/v1      │
+                   │ auth & RBAC · cart · order · payment   │
+                   │ product/post/service/banner · live chat│
+                   └───┬───────────┬───────────┬───────────┘
+                       │           │           │
+         PostgreSQL ◄──┘           │           └──► Cloudinary (ảnh)
+         (Flyway)                  │                payOS (VietQR + webhook)
+                                   │                Brevo SMTP (email)
+                        Redis ◄────┘                Google OAuth2
+             role perms · token · reset session
+```
+
+## Công nghệ
 
 | Thành phần | Công nghệ |
 | --- | --- |
-| Frontend | React 18, TypeScript, Vite 5, Tailwind CSS, shadcn/ui, TanStack Query |
-| Backend | Java 21, Spring Boot 3.4, Spring Security, Spring Data JPA, WebSocket, SSE |
+| Frontend | React 18, TypeScript, Vite, Tailwind CSS, shadcn/ui, TanStack Query |
+| Backend | Java 21, Spring Boot 3.4, Spring Security, Spring Data JPA, WebSocket/STOMP, SSE |
 | Dữ liệu | PostgreSQL 16, Redis 7.4, Flyway |
 | Tích hợp | payOS, Google OAuth2, Cloudinary, Brevo SMTP |
 | Vận hành | Docker Compose, Nginx, GitHub Actions |
 
-## Yêu cầu môi trường
+## Chạy thử
 
-- Docker Desktop và Docker Compose.
-- Java Development Kit 21.
-- Node.js 22 và npm (Node.js 18+ vẫn có thể dùng để phát triển cục bộ).
-- PowerShell 5.1+ nếu dùng script `run.ps1` trên Windows.
+Cần: Docker + Docker Compose, JDK 21, Node.js 22 (18+ vẫn chạy được). Maven không cần cài
+riêng — backend có Maven Wrapper.
 
-Maven không cần cài riêng vì backend đã có Maven Wrapper.
+### 1. Cấu hình môi trường
 
-## Chạy nhanh trên Windows
-
-### 1. Tạo cấu hình môi trường
-
-Tại thư mục gốc của dự án:
-
-```powershell
-Copy-Item .env.dev.example .env.dev
+```bash
+cp .env.dev.example .env.dev      # Windows: Copy-Item .env.dev.example .env.dev
 ```
 
-Mở `.env.dev` và thay các giá trị mẫu. Trước lần chạy đầu tiên, tối thiểu cần cấu hình:
+Tối thiểu cần điền trước lần chạy đầu:
 
 ```dotenv
 POSTGRES_PASSWORD=your_strong_database_password
 REDIS_PASSWORD=your_strong_redis_password
-JWT_SIGNER_KEY=your_random_secret_key
+JWT_SIGNER_KEY=your_random_secret_key      # openssl rand -base64 48
 ADMIN_PASSWORD=your_initial_admin_password
 ```
 
-Có thể tạo khóa JWT bằng lệnh sau nếu máy đã cài OpenSSL:
+Brevo SMTP, Google OAuth2, Cloudinary và payOS chỉ cần khi dùng tính năng tương ứng. Với Brevo
+dùng **SMTP login + SMTP key** (không phải API key) và đặt `MAIL_FROM_EMAIL` là sender/domain đã
+xác minh. Không commit `.env.dev` hay bất kỳ secret nào.
+
+### 2. Khởi động
 
 ```bash
-openssl rand -base64 48
+./run.sh                          # Linux/macOS — backend + frontend in log chung terminal
+./run.sh --only infra,backend     # chạy từng phần
+./run.sh --only frontend --skip-install
+./run.sh --stop                   # dừng hạ tầng Docker
 ```
 
-Các thông tin Brevo SMTP, Google OAuth2, Cloudinary và payOS cần được điền để sử dụng những tính năng tích hợp tương ứng. Với Brevo, dùng SMTP login và SMTP key (không dùng API key), đồng thời đặt `MAIL_FROM_EMAIL` thành sender/domain đã xác minh. Không commit `.env.dev` hoặc bất kỳ khóa bí mật nào lên Git.
-
-### 2. Khởi động dự án
-
 ```powershell
-.\run.ps1
-```
-
-Script sẽ:
-
-1. Khởi động PostgreSQL và Redis bằng Docker Compose.
-2. Chạy Spring Boot backend trong một cửa sổ PowerShell mới.
-3. Cài dependency và chạy Vite frontend trong một cửa sổ PowerShell mới.
-
-Nếu `node_modules` đã sẵn sàng, có thể bỏ qua bước cài dependency:
-
-```powershell
+.\run.ps1                         # Windows — mở backend/frontend ở cửa sổ riêng
+.\run.ps1 -Only infra
 .\run.ps1 -SkipInstall
+.\run.ps1 -Stop
 ```
 
-### 3. Truy cập ứng dụng
+Script khởi động PostgreSQL + Redis bằng Docker Compose (`--profile infra`), rồi chạy Spring Boot
+và Vite. Profile `dev` là mặc định nên `mvnw spring-boot:run` không cần truyền thêm gì.
+
+### 3. Địa chỉ
 
 | Dịch vụ | Địa chỉ |
 | --- | --- |
@@ -96,63 +151,19 @@ Nếu `node_modules` đã sẵn sàng, có thể bỏ qua bước cài dependenc
 | Swagger UI | <http://localhost:8082/api/v1/swagger-ui.html> |
 | OpenAPI JSON | <http://localhost:8082/api/v1/v3/api-docs> |
 | Health check | <http://localhost:8082/api/v1/actuator/health> |
-| RedisInsight (tùy chọn) | <http://localhost:5540> |
+| RedisInsight (tuỳ chọn) | <http://localhost:5540> |
 
-Tài khoản quản trị ban đầu sử dụng `ADMIN_USERNAME` (mặc định là `admin`) và `ADMIN_PASSWORD` trong `.env.dev`. Tài khoản chỉ được tạo khi database chưa có người dùng quản trị tương ứng.
+Tài khoản quản trị đầu tiên lấy từ `ADMIN_USERNAME` (mặc định `admin`) và `ADMIN_PASSWORD` trong
+`.env.dev`, và chỉ được tạo khi database chưa có admin tương ứng. Bật thêm RedisInsight:
 
-### 4. Dừng dự án
-
-Đóng hai cửa sổ backend/frontend, sau đó dừng hạ tầng:
-
-```powershell
-.\run.ps1 -Stop
-```
-
-## Chạy từng thành phần
-
-Script hỗ trợ khởi động riêng từng phần:
-
-```powershell
-# Chỉ PostgreSQL và Redis
-.\run.ps1 -Only infra
-
-# Chỉ backend (hạ tầng phải đang chạy)
-.\run.ps1 -Only backend
-
-# Chỉ frontend
-.\run.ps1 -Only frontend -SkipInstall
-```
-
-Có thể bật thêm RedisInsight bằng Docker Compose:
-
-```powershell
+```bash
 docker compose --env-file .env.dev --profile infra --profile tools up -d
-```
-
-## Kiểm tra chất lượng mã nguồn
-
-### Backend
-
-```powershell
-Set-Location backend
-.\mvnw.cmd test
-```
-
-Trên macOS/Linux, dùng `./mvnw test`.
-
-### Frontend
-
-```powershell
-Set-Location frontend
-npm ci
-npm run typecheck
-npm run lint
-npm run build
 ```
 
 ## Biến môi trường
 
-Toàn bộ cấu hình phát triển nằm trong `.env.dev` ở thư mục gốc. Danh sách đầy đủ và chú thích có trong [`.env.dev.example`](.env.dev.example).
+Toàn bộ cấu hình dev nằm trong `.env.dev` ở thư mục gốc — cùng một file cho docker-compose,
+backend và frontend. Danh sách đầy đủ kèm chú thích: [`.env.dev.example`](.env.dev.example).
 
 | Nhóm biến | Mục đích |
 | --- | --- |
@@ -166,44 +177,50 @@ Toàn bộ cấu hình phát triển nằm trong `.env.dev` ở thư mục gốc
 | `PAYOS_*` | Tạo link thanh toán và xác thực webhook |
 | `VITE_*` | Cấu hình công khai được nhúng vào frontend |
 
-> Mọi biến có tiền tố `VITE_` đều có thể xuất hiện trong bundle JavaScript gửi tới trình duyệt. Tuyệt đối không đặt mật khẩu, API secret hoặc private key trong các biến này.
+> Mọi biến tiền tố `VITE_` đều có thể xuất hiện trong bundle JavaScript gửi tới trình duyệt.
+> Tuyệt đối không đặt mật khẩu, API secret hay private key ở các biến này.
 
 ## Cấu trúc dự án
 
 ```text
-auto_accessories_store/
-├── backend/                 # Spring Boot API, migration và unit test
-│   └── src/
-│       ├── main/
-│       ├── test/
-│       └── docs/            # Tài liệu kỹ thuật theo tính năng
-├── frontend/                # React + TypeScript + Vite
-│   └── src/
-│       ├── components/
-│       ├── features/
-│       ├── pages/
-│       └── routes/
-├── docs/                    # Hướng dẫn test, deploy và CI/CD
-├── docker-compose.yml       # Hạ tầng phát triển cục bộ
-├── docker-compose.prod.yml  # Stack production
-├── .env.dev.example         # Mẫu cấu hình development
-├── .env.prod.example        # Mẫu cấu hình production
-└── run.ps1                  # Script khởi động development trên Windows
+auto-accessories-store/
+├── backend/                     # Spring Boot API
+│   └── src/main/java/app/store/
+│       ├── controller/          # product, cart, session-cart, order, payment, auth,
+│       │                        # role/permission, post, service, banner, chat, notification
+│       ├── service/             # Cart & CartSync, Order, Payos, PaymentRecorder, Google,
+│       │                        # ResetPassword, Cloudinary, SseEmitter, Permission...
+│       ├── specification/       # ProductSpecification (tìm kiếm động)
+│       ├── config/              # Security, Redis, WebSocket + STOMP auth, Payos, Cloudinary
+│       ├── entity/              # Product, Order, Cart, Payment, Role, Permission, Conversation...
+│       └── seed/                # dữ liệu khởi tạo cho dev
+│   └── src/main/resources/db/migration/   # Flyway
+├── frontend/                    # React + TypeScript + Vite
+│   └── src/features/            # products, cart, orders, auth, admin, inbox, posts, services...
+├── docs/                        # test, deploy, CI/CD, global exception handler
+├── docker-compose.yml           # hạ tầng dev
+├── docker-compose.prod.yml      # stack production
+└── run.sh / run.ps1             # script khởi động dev
 ```
 
-Flyway tự tạo và kiểm tra schema khi backend khởi động. Các migration nằm tại `backend/src/main/resources/db/migration`.
+## Kiểm thử
 
-## Tài liệu liên quan
+```bash
+cd backend && ./mvnw test        # Windows: .\mvnw.cmd test
 
-- [Hướng dẫn kiểm thử](docs/TESTING.md)
-- [Triển khai lên VPS](docs/DEPLOY.md)
-- [Quy trình CI/CD](docs/CI-CD.md)
-- [Xử lý lỗi toàn cục](docs/GLOBAL_EXCEPTION_HANDLER.md)
-- [Giỏ hàng](backend/src/docs/CART.md)
-- [Thanh toán payOS](backend/src/docs/PAYMENT.md)
-- [Đăng nhập Google](backend/src/docs/GOOGLE_LOGIN.md)
-- [Live chat](backend/src/docs/LIVECHAT.md)
-- [Dịch vụ chuyên nghiệp](backend/src/docs/SERVICES.md)
-- [Quy ước mã lỗi](backend/src/docs/ERROR_CODES.md)
+cd frontend
+npm ci && npm run typecheck && npm run lint && npm run build
+```
 
-Để triển khai production, không dùng `.env.dev`; hãy tạo `.env.prod` từ `.env.prod.example` và làm theo tài liệu deploy.
+## Tài liệu
+
+- [Hướng dẫn kiểm thử](docs/TESTING.md) · [Triển khai lên VPS](docs/DEPLOY.md) ·
+  [Quy trình CI/CD](docs/CI-CD.md) · [Xử lý lỗi toàn cục](docs/GLOBAL_EXCEPTION_HANDLER.md)
+- [Giỏ hàng](backend/src/docs/CART.md) · [Thanh toán payOS](backend/src/docs/PAYMENT.md) ·
+  [Đăng nhập Google](backend/src/docs/GOOGLE_LOGIN.md) · [Live chat](backend/src/docs/LIVECHAT.md) ·
+  [Thông báo](backend/src/docs/NOTIFICATION.md) · [Dịch vụ chuyên nghiệp](backend/src/docs/SERVICES.md) ·
+  [Quy ước mã lỗi](backend/src/docs/ERROR_CODES.md)
+- [Kiến trúc frontend](frontend/ARCHITECTURE.md)
+
+Triển khai production: không dùng `.env.dev`, tạo `.env.prod` từ `.env.prod.example` và làm theo
+[tài liệu deploy](docs/DEPLOY.md).
